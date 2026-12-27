@@ -43,6 +43,7 @@
 <script>
 const order=['i','youm','youf','he','she','we','youpl','they'];
 const names={i:'I',youm:'you m.',youf:'you f.',he:'he',she:'she',we:'we',youpl:'you pl.',they:'they'};
+const hebrewSubjects={i:'אני',youm:'אתה',youf:'את',he:'הוא',she:'היא',we:'אנחנו',youpl:'אתם',they:'הם'};
 const icons={i:'👤',youm:'🧍',youf:'🧍‍♀️',he:'👨',she:'👩',we:'👥',youpl:'👥',they:'👥'};
 const subjPast={i:'I',youm:'you',youf:'you',he:'he',she:'she',we:'we',youpl:'you all',they:'they'};
 const futureAux={i:'I will',youm:'you will',youf:'you will',he:'he will',she:'she will',we:'we will',youpl:'you all will',they:'they will'};
@@ -144,7 +145,7 @@ function renderPronouns(){const done=progress();$('pronouns').innerHTML=order.ma
 function renderTable(){const done=progress();$('tbody').innerHTML=order.map(p=>{const f=getForm(p);return `<tr class="${p===currentPerson?'activeRow':''}"><td>${names[p]}</td><td dir="rtl">${(f[0]||'')+(f[1]||'')||'∅'}</td><td class="he">${f[2]}</td><td>${f[4]}</td><td>${done[p]?'✅':''}</td></tr>`}).join('');}
 function updateProgress(){const done=progress(),n=order.filter(p=>done[p]).length;$('bar').style.width=(n/order.length*100)+'%';$('progressText').textContent=`${n}/${order.length} completed for this word and tense`;}
 function animate(shouldSpeak=false){$('retryBox').style.display='none';stopRecording(false);const [pre,suf,heb,trans,eng,ex]=getForm();$('prefixSlot').textContent=pre;$('suffixSlot').textContent=suf;$('result').classList.remove('show');$('result').textContent=heb;$('meaning').textContent=eng;$('translit').textContent=trans;$('explain').textContent=ex;$('status').className='status';$('status').textContent='Tap Hear it, then tap Start recording and say the word. It stops by itself.';setTimeout(()=>{$('result').classList.add('show');if(shouldSpeak&&$('autoSpeak').checked)setTimeout(speak,250)},120);}
-function speak(){const eng=getForm()[4];const u=new SpeechSynthesisUtterance(eng);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function speak(){const heb=getForm()[2];const phrase=`${hebrewSubjects[currentPerson]} ${heb}`;const u=new SpeechSynthesisUtterance(phrase);u.lang='he-IL';u.rate=.78;speechSynthesis.cancel();speechSynthesis.speak(u)}
 function successSound(){if(isIOS)return;try{const ctx=new (AudioContext||webkitAudioContext)(),g=ctx.createGain();g.connect(ctx.destination);g.gain.value=.08;[523,659,784,1046].forEach((hz,i)=>{const o=ctx.createOscillator();o.frequency.value=hz;o.connect(g);o.start(ctx.currentTime+i*.09);o.stop(ctx.currentTime+i*.09+.08)});setTimeout(()=>ctx.close(),650)}catch(e){}}
 function failSound(){if(isIOS)return;try{const ctx=new (AudioContext||webkitAudioContext)(),o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=180;o.connect(g);g.connect(ctx.destination);g.gain.value=.07;o.start();setTimeout(()=>{o.stop();ctx.close()},260)}catch(e){}}
 function showSuccess(heard){$('successSub').textContent=heard?`I heard: ${heard}`:'Great pronunciation';$('bigSuccess').classList.add('show');setTimeout(()=>$('bigSuccess').classList.remove('show'),1050)}
