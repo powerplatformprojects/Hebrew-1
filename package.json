@@ -1,0 +1,30 @@
+{
+  "name": "hebrewverbapp",
+  "version": "1.0.0",
+  "description": "A mobile-first Hebrew conjugation practice app.",
+  "main": "index.js",
+  "scripts": {
+    "test": "node -e \"const fs=require('fs');const html=fs.readFileSync('index.html','utf8');new Function(html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>')));\"",
+    "cap:sync": "cap sync ios",
+    "cap:open": "cap open ios"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/powerplatformprojects/Hebrew-1.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/powerplatformprojects/Hebrew-1/issues"
+  },
+  "homepage": "https://github.com/powerplatformprojects/Hebrew-1#readme",
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

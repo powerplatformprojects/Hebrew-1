@@ -14,3 +14,12 @@ A mobile-first Hebrew conjugation practice app.
 
 ## Hosting
 Upload the contents of this folder to GitHub Pages, Netlify, or Cloudflare Pages. Speech recognition works best from an HTTPS URL on Android Chrome/Edge.
+
+## Native iOS build
+
+The optional Capacitor wrapper is in `ios/`. It adds a native Hebrew (`he-IL`)
+speech-recognition bridge using Apple's Speech and AVFoundation frameworks while
+keeping the web app as the shared UI. From a Mac with Xcode, run `npm install`,
+`npm run cap:sync`, open `ios/App/App.xcworkspace`, configure signing, and test
+on a physical iPhone. The native bridge requires microphone and speech-recognition
+permissions and cannot be compiled or signed on Windows.
