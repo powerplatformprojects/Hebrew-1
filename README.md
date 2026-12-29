@@ -13,4 +13,15 @@ A mobile-first Hebrew conjugation practice app.
 - Progress saved in the browser with localStorage
 
 ## Hosting
-Upload the contents of this folder to GitHub Pages, Netlify, or Cloudflare Pages. Speech recognition works best from an HTTPS URL on Android Chrome/Edge.
+The app can run as an Azure Static Web App on the Free plan. This hosts the static page and the `/api/speech-token` Azure Functions endpoint together, so the browser calls the API on the same site. `api/` exchanges the Speech resource key for a short-lived token. The permanent key stays in the Static Web App's server-side settings.
+
+### Azure Speech setup
+
+1. The Azure Static Web App is already connected to `powerplatformprojects/Hebrew-1` on the `main` branch, with `/` as the app location, `api` as the API location, and an empty build output location.
+2. In the Static Web App's server-side environment variables, add `SPEECH_KEY` from the `verbtrainer` Speech resource. `SPEECH_REGION=eastus` is already configured. The API endpoint is `/api/speech-token`.
+3. `speech-config.js` is configured to call `/api/speech-token` on the same site.
+4. Commit and push the app/API changes. Azure's GitHub workflow will deploy the site and API together. Use the new `*.azurestaticapps.net` address to test; GitHub Pages can remain available until the new site works.
+
+For local Functions development, copy `api/local.settings.sample.json` to `api/local.settings.json` and put a Speech key in `SPEECH_KEY`. Do not commit the local settings file.
+
+Azure Speech F0 is the free Speech tier. Azure Static Web Apps Free includes managed HTTP APIs, while Azure Functions usage and Azure bandwidth can have limits or charges depending on the subscription and usage. Keep the Speech key private and rotate it if it is ever exposed.
