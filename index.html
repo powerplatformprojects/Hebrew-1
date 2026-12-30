@@ -217,10 +217,10 @@ function startRecording(){
   const delay=80;
   recognitionStartTimer=setTimeout(()=>{startPending=false;setListenUI(false);beginRecognition()},delay);
 }
-function beginRecognition(){
+function beginRecognition(forceBrowser=false){
   if(isRecording)return;
   lastTranscript='';heardAlts=[];gotResult=false;
-  if(AZURE_SPEECH_ENABLED&&window.SpeechSDK){let cancel;setListenUI(true);$('status').className='status warn';$('status').textContent='Connecting to Hebrew speech…';cancel=startAzureRecognition(text=>{$('status').className='status warn';$('status').textContent='Hearing: '+text},heard=>{if(recognition!==cancel)return;recognition=null;setListenUI(false);lastTranscript=heard;heardAlts=[heard];evaluateTranscript()},error=>{if(recognition!==cancel)return;recognition=null;setListenUI(false);$('status').className='status bad';$('status').textContent=error;$('retryBox').style.display='flex'});recognition=cancel;return}
+  if(!forceBrowser&&AZURE_SPEECH_ENABLED&&window.SpeechSDK){let cancel;setListenUI(true);$('status').className='status warn';$('status').textContent='Connecting to Hebrew speech…';cancel=startAzureRecognition(text=>{$('status').className='status warn';$('status').textContent='Hearing: '+text},heard=>{if(recognition!==cancel)return;recognition=null;setListenUI(false);lastTranscript=heard;heardAlts=[heard];evaluateTranscript()},error=>{if(recognition!==cancel)return;recognition=null;setListenUI(false);if(SR_API){$('status').className='status warn';$('status').textContent='Azure Speech is unavailable. Using browser speech recognition…';beginRecognition(true)}else{$('status').className='status bad';$('status').textContent=error;$('retryBox').style.display='flex'}});recognition=cancel;return}
   if(recognition){try{recognition.onresult=recognition.onerror=recognition.onend=null;recognition.abort()}catch(e){}}
   const r=new SR_API(),serial=++recognitionSerial;recognition=r;r.lang='he-IL';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
   r.onresult=e=>{if(serial!==recognitionSerial)return;gotResult=true;heardAlts=[];let t='';for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript+' ';for(let j=0;j<e.results[i].length;j++)heardAlts.push(e.results[i][j].transcript)}lastTranscript=t.trim();$('status').className='status warn';$('status').textContent='Heard: '+lastTranscript;clearTimeout(silenceTimer);silenceTimer=setTimeout(()=>{try{r.stop()}catch(e){}},1200)};
