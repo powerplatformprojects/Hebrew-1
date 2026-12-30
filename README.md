@@ -20,8 +20,9 @@ The app can run as an Azure Static Web App on the Free plan. This hosts the stat
 1. The Azure Static Web App is already connected to `powerplatformprojects/Hebrew-1` on the `main` branch, with `/` as the app location, `api` as the API location, and an empty build output location.
 2. In the Static Web App's server-side environment variables, add `SPEECH_KEY` from the `verbtrainer` Speech resource. `SPEECH_REGION=eastus` is already configured. The API endpoint is `/api/speech-token`.
 3. `speech-config.js` is configured to call `/api/speech-token` on the same site.
-4. Commit and push the app/API changes. Azure's GitHub workflow will deploy the site and API together. Use the new `*.azurestaticapps.net` address to test; GitHub Pages can remain available until the new site works.
+4. Add `PRONUNCIATION_TABLE_NAME` and `PRONUNCIATION_CONTAINER` if you want the Teach pronunciation feature. The API creates the Azure Table and Blob container on first use using `AzureWebJobsStorage`.
+5. Commit and push the app/API changes. Azure's GitHub workflow will deploy the site and API together. Use the new `*.azurestaticapps.net` address to test; GitHub Pages can remain available until the new site works.
 
-For local Functions development, copy `api/local.settings.sample.json` to `api/local.settings.json` and put a Speech key in `SPEECH_KEY`. Do not commit the local settings file.
+For local Functions development, copy `api/local.settings.sample.json` to `api/local.settings.json`, put a Speech key in `SPEECH_KEY`, and use Azurite or an Azure Storage connection string for `AzureWebJobsStorage`. Do not commit the local settings file.
 
 Azure Speech F0 is the free Speech tier. Azure Static Web Apps Free includes managed HTTP APIs, while Azure Functions usage and Azure bandwidth can have limits or charges depending on the subscription and usage. Keep the Speech key private and rotate it if it is ever exposed.
