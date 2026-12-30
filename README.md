@@ -25,4 +25,8 @@ The app can run as an Azure Static Web App on the Free plan. This hosts the stat
 
 For local Functions development, copy `api/local.settings.sample.json` to `api/local.settings.json`, put a Speech key in `SPEECH_KEY`, and use Azurite or an Azure Storage connection string for `AzureWebJobsStorage`. Do not commit the local settings file.
 
+### Private pronunciation admin
+
+The private admin page is `/admin.html`. Configure a long random `ADMIN_SECRET` in the Static Web App server-side settings (and in local settings for development), then sign in with that secret. The page reads the app's `WORD_BANK` and saves canonical IPA corrections or recordings. Canonical corrections are used as a fallback for users who do not have a personal pronunciation override.
+
 Azure Speech F0 is the free Speech tier. Azure Static Web Apps Free includes managed HTTP APIs, while Azure Functions usage and Azure bandwidth can have limits or charges depending on the subscription and usage. Keep the Speech key private and rotate it if it is ever exposed.

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hebrew Verb Builder Admin</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#132033;background:#f6f8fb}
+body{margin:0}.wrap{max-width:1100px;margin:auto;padding:16px}.card{background:#fff;border:1px solid #d7e0ee;border-radius:16px;padding:14px;margin-bottom:12px}
+h1{margin:0 0 4px;font-size:22px}.muted{color:#64748b;font-size:13px}.hidden{display:none!important}
+button,input{font:inherit;border:1px solid #cbd5e1;border-radius:9px;padding:8px}button{background:#2563eb;color:#fff;border:0;font-weight:800;cursor:pointer}button.secondary{background:#eef5ff;color:#174ea6;border:1px solid #bfdbfe}button.danger{background:#dc2626}
+.login{max-width:420px;margin:12vh auto}.login form{display:flex;gap:8px}.login input{flex:1}.status{margin-top:8px;font-size:13px;color:#64748b}.status.bad{color:#b91c1c}.toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.words{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.words button{background:#f8fafc;color:#132033;border:1px solid #d7e0ee}.words button.active{background:#ecfdf3;border-color:#86efac}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.meta div{background:#f8fafc;border-radius:9px;padding:8px}.meta b{display:block;font-size:12px;color:#64748b}.he{direction:rtl;font-size:22px;font-weight:800}
+.form{border:1px solid #d7e0ee;border-radius:12px;padding:10px;margin-top:8px}.formHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.formGrid label{font-size:12px;color:#64748b}.formGrid input{width:100%;box-sizing:border-box}.formGrid .wide{grid-column:1/-1}.formActions{display:flex;gap:6px;align-items:center;margin-top:8px}.recording{background:#dc2626!important}.saved{color:#15803d;font-size:12px}
+@media(max-width:600px){.formGrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section id="loginCard" class="card login">
+    <h1>Private pronunciation admin</h1>
+    <p class="muted">Enter the admin secret configured on the Azure Function.</p>
+    <form id="loginForm"><input id="secret" type="password" autocomplete="current-password" required><button>Sign in</button></form>
+    <div id="loginStatus" class="status"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card toolbar"><div><h1>Pronunciation corrections</h1><div class="muted">Canonical corrections apply to users who do not have a personal override.</div></div><button id="logout" class="danger">Sign out</button></div>
+    <div class="card"><div class="muted">Words offered by the app</div><div id="words" class="words"></div></div>
+    <section id="wordCard" class="card hidden"><div id="wordMeta" class="meta"></div><div id="forms"></div></section>
+  </section>
+</main>
+<iframe id="wordBankFrame" class="hidden" src="/" title="Word bank source"></iframe>
+<script>
+const order=['i','youm','youf','he','she','we','youpl','they'];
+const names={i:'I',youm:'you m.',youf:'you f.',he:'he',she:'she',we:'we',youpl:'you pl.',they:'they'};
+const tenses=['past','future','present'];
+const $=id=>document.getElementById(id);
+let wordBank=[], selectedWord=null, wordFrameReady;
+
+function setStatus(id,text,bad=false){$(id).textContent=text;$(id).className=`status${bad?' bad':''}`}
+async function request(url,options={}){const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`Request failed (${response.status})`);return data}
+function waitForWordBank(){
+  if(wordFrameReady)return wordFrameReady;
+  wordFrameReady=new Promise((resolve,reject)=>{
+    const frame=$('wordBankFrame');
+    const load=()=>frame.contentWindow?.WORD_BANK?resolve(frame.contentWindow.WORD_BANK):reject(new Error('Could not load WORD_BANK.'));
+    frame.addEventListener('load',load,{once:true});
+    if(frame.contentWindow?.WORD_BANK)load();
+  });
+  return wordFrameReady;
+}
+function showApp(){ $('loginCard').classList.add('hidden'); $('app').classList.remove('hidden'); waitForWordBank().then(bank=>{wordBank=bank;renderWordButtons();selectWord(wordBank[0])}).catch(error=>setStatus('loginStatus',error.message,true)); }
+function renderWordButtons(){$('words').innerHTML='';wordBank.forEach(word=>{const button=document.createElement('button');button.textContent=`${word.root} — ${word.gloss}`;button.onclick=()=>selectWord(word);button.dataset.key=word.key;$('words').append(button)})}
+function formKey(word,tense,person){return `${word.key}:${tense}:${person}`}
+function text(value){return value==null?'':String(value)}
+async function loadCorrection(key){try{return await request(`/api/pronunciation?formKey=${encodeURIComponent(key)}`,{headers:{'X-Admin-Global':'1'}})}catch(error){return {error:error.message}}}
+function selectWord(word){selectedWord=word;$('wordCard').classList.remove('hidden');document.querySelectorAll('#words button').forEach(button=>button.classList.toggle('active',button.dataset.key===word.key));$('wordMeta').innerHTML=`<div><b>Key</b>${text(word.key)}</div><div><b>Root</b><span class="he">${text(word.root)}</span></div><div><b>Base</b><span class="he">${text(word.base)}</span></div><div><b>Display</b><span class="he">${text(word.display)}</span></div><div><b>Gloss</b>${text(word.gloss)}</div><div><b>Past gloss</b>${text(word.pastGloss)}</div>`;$('forms').innerHTML='';tenses.forEach(tense=>{const section=document.createElement('div');section.innerHTML=`<h2>${tense[0].toUpperCase()+tense.slice(1)}</h2>`;order.forEach(person=>{const form=word.forms?.[tense]?.[person];if(!form)return;section.append(createForm(word,tense,person,form))});$('forms').append(section)})}
+function createForm(word,tense,person,form){const key=formKey(word,tense,person),box=document.createElement('article');box.className='form';box.dataset.key=key;box.innerHTML=`<div class="formHead"><strong>${names[person]}</strong><span class="he">${text(form[2])}</span><span class="muted">${text(form[3])}</span></div><div class="muted">${text(form[4])} — ${text(form[5])}</div><div class="formGrid"><label>Prefix<input readonly value="${text(form[0])}"></label><label>Suffix<input readonly value="${text(form[1])}"></label><label class="wide">Corrected IPA<input class="ipa" maxlength="240" placeholder="Optional IPA"></label></div><div class="formActions"><button class="record secondary">Record correction</button><button class="save">Save</button><span class="saved"></span></div>`;box.querySelector('.record').onclick=()=>toggleRecording(box);box.querySelector('.save').onclick=()=>saveForm(box);loadCorrection(key).then(data=>{if(data.phonetic)box.querySelector('.ipa').value=data.phonetic;if(data.audioBase64){box.dataset.hasAudio='1';box.querySelector('.saved').textContent='Saved recording available.'}});return box}
+async function toggleRecording(box){if(box.recorder){box.recorder.stop();return}if(!navigator.mediaDevices?.getUserMedia){box.querySelector('.saved').textContent='Recording is not supported in this browser.';return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};recorder.onstop=()=>{stream.getTracks().forEach(track=>track.stop());box.recording=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});box.querySelector('.record').textContent='Record again';box.querySelector('.record').classList.remove('recording');box.querySelector('.saved').textContent='New recording ready to save.';box.recorder=null};box.recorder=recorder;recorder.start();box.querySelector('.record').textContent='Stop recording';box.querySelector('.record').classList.add('recording')}catch(error){box.querySelector('.saved').textContent=`Microphone error: ${error.message}`}}
+function blobToDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('Could not read recording.'));reader.readAsDataURL(blob)})}
+async function saveForm(box){const button=box.querySelector('.save'),status=box.querySelector('.saved'),phonetic=box.querySelector('.ipa').value.trim();if(!phonetic&&!box.recording&&!box.dataset.hasAudio){status.textContent='Enter IPA or record audio first.';return}button.disabled=true;status.textContent='Saving…';try{const audioBase64=box.recording?await blobToDataUrl(box.recording):'';await request('/api/pronunciation',{method:'PUT',headers:{'Content-Type':'application/json','X-Admin-Global':'1'},body:JSON.stringify({formKey:box.dataset.key,phonetic,audioBase64})});box.dataset.hasAudio=box.recording?'1':box.dataset.hasAudio;box.recording=null;status.textContent='Saved canonical correction.'}catch(error){status.textContent=error.message}finally{button.disabled=false}}
+$('loginForm').onsubmit=async event=>{event.preventDefault();setStatus('loginStatus','Signing in…');try{await request('/api/admin-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:$('secret').value})});showApp()}catch(error){setStatus('loginStatus',error.message,true)}};
+$('logout').onclick=async()=>{await request('/api/admin-auth',{method:'DELETE'});location.reload()};
+request('/api/admin-auth').then(data=>{if(data.authenticated)showApp()}).catch(()=>{});
+</script>
+</body>
+</html>

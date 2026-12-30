@@ -1,6 +1,7 @@
 import { TableClient } from "@azure/data-tables";
 import { app } from "@azure/functions";
 import { BlobServiceClient } from "@azure/storage-blob";
+import { isAdminRequest } from "../adminSession.js";
 
 const connectionString = process.env.AzureWebJobsStorage;
 const tableName = process.env.PRONUNCIATION_TABLE_NAME || "PronunciationCorrections";
@@ -24,7 +25,7 @@ function jsonResponse(status, body, origin) {
   if (origin && allowedOrigins.has(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Methods"] = "GET, PUT, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, X-Profile-Id";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, X-Profile-Id, X-Admin-Global";
   }
 
   return status === 204 ? { status, headers } : { status, headers, jsonBody: body };
@@ -92,7 +93,8 @@ app.http("pronunciation", {
     }
     if (request.method === "OPTIONS") return jsonResponse(204, {}, origin);
 
-    const profileId = profileIdFrom(request);
+    const adminGlobal = request.headers.get("x-admin-global") === "1" && isAdminRequest(request);
+    const profileId = adminGlobal ? "__admin__" : profileIdFrom(request);
     if (!profileId) return jsonResponse(400, { error: "A valid profile ID is required." }, origin);
 
     let body = null;
@@ -116,8 +118,18 @@ app.http("pronunciation", {
         try {
           entity = await tableClient.getEntity(profileId, rowKey);
         } catch (error) {
-          if (error.statusCode === 404) return jsonResponse(200, {}, origin);
-          throw error;
+          if (error.statusCode === 404 && !adminGlobal) {
+            try {
+              entity = await tableClient.getEntity("__admin__", rowKey);
+            } catch (globalError) {
+              if (globalError.statusCode === 404) return jsonResponse(200, {}, origin);
+              throw globalError;
+            }
+          } else if (error.statusCode === 404) {
+            return jsonResponse(200, {}, origin);
+          } else {
+            throw error;
+          }
         }
 
         let audioBase64 = "";
@@ -132,6 +144,10 @@ app.http("pronunciation", {
           audioBase64,
           updatedAt: entity.updatedAt || "",
         }, origin);
+      }
+
+      if (!adminGlobal && request.headers.get("x-admin-global") === "1") {
+        return jsonResponse(403, { error: "Admin authentication is required." }, origin);
       }
 
       const phonetic = typeof body.phonetic === "string" ? body.phonetic.trim().slice(0, 240) : "";
