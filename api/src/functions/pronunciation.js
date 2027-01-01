@@ -7,7 +7,8 @@ import {
   isAdminRequest,
 } from "../adminSession.js";
 
-const connectionString = process.env.AzureWebJobsStorage;
+const connectionString = process.env.PRONUNCIATION_STORAGE_CONNECTION_STRING
+  || process.env.AzureWebJobsStorage;
 const tableName = process.env.PRONUNCIATION_TABLE_NAME || "PronunciationCorrections";
 const containerName = process.env.PRONUNCIATION_CONTAINER || "pronunciation-corrections";
 const allowedOrigins = new Set([
@@ -37,7 +38,9 @@ function jsonResponse(status, body, origin) {
 }
 
 function getStorageClients() {
-  if (!connectionString) throw new Error("AzureWebJobsStorage is not configured.");
+  if (!connectionString) {
+    throw new Error("PRONUNCIATION_STORAGE_CONNECTION_STRING is not configured.");
+  }
   const tableClient = TableClient.fromConnectionString(connectionString, tableName);
   const blobContainer = BlobServiceClient.fromConnectionString(connectionString)
     .getContainerClient(containerName);

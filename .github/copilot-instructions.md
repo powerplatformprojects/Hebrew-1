@@ -7,7 +7,7 @@ This is a mobile-first, browser-based Hebrew conjugation practice app. The prima
 The `api/` directory is a separate Node.js Azure Functions v4 application using ES modules:
 
 - `api/src/functions/speechToken.js` exposes `GET/OPTIONS /api/speech-token`, validates configured origins, and exchanges the server-side `SPEECH_KEY` for a short-lived Azure Speech token.
-- `api/src/functions/pronunciation.js` exposes `GET/PUT/OPTIONS /api/pronunciation`. It stores phonetic corrections in Azure Table Storage and recordings in Blob Storage. Storage is initialized lazily from `AzureWebJobsStorage`.
+- `api/src/functions/pronunciation.js` exposes `GET/PUT/OPTIONS /api/pronunciation`. It stores phonetic corrections in Azure Table Storage and recordings in Blob Storage. Storage is initialized lazily from `PRONUNCIATION_STORAGE_CONNECTION_STRING`, falling back to `AzureWebJobsStorage` for local Functions development.
 - `api/src/functions/adminAuth.js` protects the `/admin.html` pronunciation editor with a short-lived HttpOnly cookie issued after the configured `ADMIN_SECRET` is supplied. Canonical admin corrections use the `__admin__` storage partition and are a fallback beneath personal pronunciation overrides.
 - API runtime settings and the Node 20 runtime are defined by `api/local.settings.sample.json`, `api/host.json`, and `staticwebapp.config.json`.
 
@@ -46,7 +46,7 @@ For client changes, validate manually in a browser using the hosted/static app a
 
 - Azure Functions are registered with `app.http(...)` and use anonymous auth because the browser calls them directly. Enforce origin, input, and environment validation inside each handler.
 - Return JSON with `Content-Type`, `Cache-Control: no-store`, and `Vary: Origin` through the local `jsonResponse` pattern. Only echo configured origins in CORS headers.
-- Read secrets and deployment-specific values from environment variables (`SPEECH_KEY`, `SPEECH_REGION`, `SPEECH_ALLOWED_ORIGINS`, `AzureWebJobsStorage`, `PRONUNCIATION_TABLE_NAME`, and `PRONUNCIATION_CONTAINER`).
+- Read secrets and deployment-specific values from environment variables (`SPEECH_KEY`, `SPEECH_REGION`, `SPEECH_ALLOWED_ORIGINS`, `PRONUNCIATION_STORAGE_CONNECTION_STRING`, `AzureWebJobsStorage`, `PRONUNCIATION_TABLE_NAME`, and `PRONUNCIATION_CONTAINER`). In Azure Static Web Apps, use `PRONUNCIATION_STORAGE_CONNECTION_STRING`; `AzureWebJobsStorage` is reserved there. Use `AzureWebJobsStorage` for local Functions host storage.
 - Pronunciation requests require a validated `X-Profile-Id` header and a validated `formKey`. Keep the existing size/type checks for base64 audio, use the profile ID as the table partition key, and derive the row key with URL-safe base64 of the form key.
 - Log server-side failures with the Azure Functions `context.error` API and return an explicit HTTP error; do not expose credentials or silently convert storage/service failures into success responses.
 
