@@ -38,6 +38,7 @@ For client changes, validate manually in a browser using the hosted/static app a
 - Preserve the eight pronoun keys and their ordering: `i`, `youm`, `youf`, `he`, `she`, `we`, `youpl`, `they`. UI rendering, progress tracking, and form lookup depend on these identifiers.
 - Preserve the three tense identifiers: `past`, `future`, and `present`. Add conjugation exceptions in the word/form data or existing helper patterns rather than duplicating rendering logic.
 - The client intentionally uses browser APIs and global state: `localStorage` stores the selected root/progress, `SpeechSynthesis` is the fallback voice path, microphone recording requires HTTPS/permission, and Azure Speech is optional. Keep graceful fallback/error status behavior when adding speech features.
+- Phonikud is integrated as an offline, reviewable candidate generator through `admin.html` export/import and `tools/phonikud_candidates.py`; do not silently replace human-approved IPA or recordings with model output.
 - Hebrew text is displayed right-to-left while English/transliteration and explanatory text remain left-to-right. Preserve the existing direction and responsive layout rules when changing markup or styles.
 - Speech token acquisition must continue through `/api/speech-token`; never put `SPEECH_KEY` or another permanent Azure credential in browser code.
 

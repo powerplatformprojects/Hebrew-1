@@ -1,7 +1,11 @@
 import { TableClient } from "@azure/data-tables";
 import { app } from "@azure/functions";
 import { BlobServiceClient } from "@azure/storage-blob";
-import { isAdminRequest } from "../adminSession.js";
+import {
+  clearAdminCookie,
+  createAdminCookie,
+  isAdminRequest,
+} from "../adminSession.js";
 
 const connectionString = process.env.AzureWebJobsStorage;
 const tableName = process.env.PRONUNCIATION_TABLE_NAME || "PronunciationCorrections";
@@ -188,5 +192,64 @@ app.http("pronunciation", {
       context.error("Pronunciation storage request failed.", error);
       return jsonResponse(503, { error: "Pronunciation storage is unavailable." }, origin);
     }
+  },
+});
+
+app.http("adminAuth", {
+  route: "admin-auth",
+  methods: ["GET", "POST", "DELETE"],
+  authLevel: "anonymous",
+  handler: async (request, context) => {
+    const responseHeaders = {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    };
+
+    if (request.method === "GET") {
+      return {
+        status: 200,
+        headers: responseHeaders,
+        jsonBody: { authenticated: isAdminRequest(request) },
+      };
+    }
+
+    if (request.method === "DELETE") {
+      return {
+        status: 200,
+        headers: { ...responseHeaders, "Set-Cookie": clearAdminCookie() },
+        jsonBody: { authenticated: false },
+      };
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return { status: 400, headers: responseHeaders, jsonBody: { error: "Request JSON is invalid." } };
+    }
+
+    const configuredSecret = process.env.ADMIN_SECRET || "";
+    if (!configuredSecret) {
+      context.error("ADMIN_SECRET is not configured.");
+      return {
+        status: 503,
+        headers: responseHeaders,
+        jsonBody: { error: "Admin access is not configured." },
+      };
+    }
+
+    if (typeof body.secret !== "string" || body.secret !== configuredSecret) {
+      return {
+        status: 401,
+        headers: responseHeaders,
+        jsonBody: { error: "Admin authentication failed." },
+      };
+    }
+
+    return {
+      status: 200,
+      headers: { ...responseHeaders, "Set-Cookie": createAdminCookie() },
+      jsonBody: { authenticated: true },
+    };
   },
 });
