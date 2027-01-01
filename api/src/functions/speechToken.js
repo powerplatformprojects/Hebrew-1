@@ -1,9 +1,4 @@
 import { app } from "@azure/functions";
-import {
-  clearAdminCookie,
-  createAdminCookie,
-  isAdminRequest,
-} from "../adminSession.js";
 
 const region = process.env.SPEECH_REGION || "eastus";
 const allowedOrigins = new Set(
@@ -75,65 +70,3 @@ app.http("speechToken", {
   },
 });
 
-app.http("adminAuth", {
-  route: "admin-auth",
-  methods: ["GET", "POST", "DELETE"],
-  authLevel: "anonymous",
-  handler: async (request, context) => {
-    const responseHeaders = {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-    };
-
-    if (request.method === "GET") {
-      return {
-        status: 200,
-        headers: responseHeaders,
-        jsonBody: { authenticated: isAdminRequest(request) },
-      };
-    }
-
-    if (request.method === "DELETE") {
-      return {
-        status: 200,
-        headers: { ...responseHeaders, "Set-Cookie": clearAdminCookie() },
-        jsonBody: { authenticated: false },
-      };
-    }
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return {
-        status: 400,
-        headers: responseHeaders,
-        jsonBody: { error: "Request JSON is invalid." },
-      };
-    }
-
-    const configuredSecret = process.env.ADMIN_SECRET || "";
-    if (!configuredSecret) {
-      context.error("ADMIN_SECRET is not configured.");
-      return {
-        status: 503,
-        headers: responseHeaders,
-        jsonBody: { error: "Admin access is not configured." },
-      };
-    }
-
-    if (typeof body.secret !== "string" || body.secret !== configuredSecret) {
-      return {
-        status: 401,
-        headers: responseHeaders,
-        jsonBody: { error: "Admin authentication failed." },
-      };
-    }
-
-    return {
-      status: 200,
-      headers: { ...responseHeaders, "Set-Cookie": createAdminCookie() },
-      jsonBody: { authenticated: true },
-    };
-  },
-});

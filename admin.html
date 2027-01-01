@@ -38,6 +38,7 @@ const names={i:'I',youm:'you m.',youf:'you f.',he:'he',she:'she',we:'we',youpl:'
 const tenses=['past','future','present'];
 const $=id=>document.getElementById(id);
 let wordBank=[], selectedWord=null, wordFrameReady, phonikudCandidates=new Map();
+const AUTH_URL='/api/pronunciation?adminAuth=1';
 
 function setStatus(id,text,bad=false){$(id).textContent=text;$(id).className=`status${bad?' bad':''}`}
 async function request(url,options={}){const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`Request failed (${response.status})`);return data}
@@ -61,13 +62,13 @@ function createForm(word,tense,person,form){const key=formKey(word,tense,person)
 async function toggleRecording(box){if(box.recorder){box.recorder.stop();return}if(!navigator.mediaDevices?.getUserMedia){box.querySelector('.saved').textContent='Recording is not supported in this browser.';return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);const chunks=[];recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};recorder.onstop=()=>{stream.getTracks().forEach(track=>track.stop());box.recording=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});box.querySelector('.record').textContent='Record again';box.querySelector('.record').classList.remove('recording');box.querySelector('.saved').textContent='New recording ready to save.';box.recorder=null};box.recorder=recorder;recorder.start();box.querySelector('.record').textContent='Stop recording';box.querySelector('.record').classList.add('recording')}catch(error){box.querySelector('.saved').textContent=`Microphone error: ${error.message}`}}
 function blobToDataUrl(blob){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error||new Error('Could not read recording.'));reader.readAsDataURL(blob)})}
 async function saveForm(box){const button=box.querySelector('.save'),status=box.querySelector('.saved'),phonetic=box.querySelector('.ipa').value.trim();if(!phonetic&&!box.recording&&!box.dataset.hasAudio){status.textContent='Enter IPA or record audio first.';return}button.disabled=true;status.textContent='Saving…';try{const audioBase64=box.recording?await blobToDataUrl(box.recording):'';await request('/api/pronunciation',{method:'PUT',headers:{'Content-Type':'application/json','X-Admin-Global':'1'},body:JSON.stringify({formKey:box.dataset.key,phonetic,audioBase64})});box.dataset.hasAudio=box.recording?'1':box.dataset.hasAudio;box.recording=null;status.textContent='Saved canonical correction.'}catch(error){status.textContent=error.message}finally{button.disabled=false}}
-$('loginForm').onsubmit=async event=>{event.preventDefault();setStatus('loginStatus','Signing in…');try{await request('/api/admin-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:$('secret').value})});showApp()}catch(error){setStatus('loginStatus',error.message,true)}};
-$('logout').onclick=async()=>{await request('/api/admin-auth',{method:'DELETE'});location.reload()};
+$('loginForm').onsubmit=async event=>{event.preventDefault();setStatus('loginStatus','Signing in…');try{await request(AUTH_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret:$('secret').value})});showApp()}catch(error){setStatus('loginStatus',error.message,true)}};
+$('logout').onclick=async()=>{await request(AUTH_URL,{method:'DELETE'});location.reload()};
 function downloadJson(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;link.click();URL.revokeObjectURL(url)}
 $('exportPhonikud').onclick=()=>downloadJson('phonikud-input.json',{source:'hebrew-verb-builder',forms:wordBank.flatMap(word=>tenses.flatMap(tense=>order.flatMap(person=>{const form=word.forms?.[tense]?.[person];return form?[{formKey:formKey(word,tense,person),text:form[2],transliteration:form[3],context:`${word.gloss} / ${tense} / ${names[person]}`}]:[]})))});
 $('importPhonikudButton').onclick=()=>$('importPhonikud').click();
 $('importPhonikud').onchange=async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());phonikudCandidates=new Map((data.forms||[]).filter(form=>form.formKey&&form.phonemes&&!form.error).map(form=>[form.formKey,form.phonemes]));if(selectedWord)selectWord(selectedWord)}catch(error){setStatus('loginStatus',`Could not import candidates: ${error.message}`,true)}event.target.value=''};
-request('/api/admin-auth').then(data=>{if(data.authenticated)showApp()}).catch(()=>{});
+request(AUTH_URL).then(data=>{if(data.authenticated)showApp()}).catch(()=>{});
 </script>
 </body>
 </html>

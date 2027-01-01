@@ -1,7 +1,11 @@
 import { TableClient } from "@azure/data-tables";
 import { app } from "@azure/functions";
 import { BlobServiceClient } from "@azure/storage-blob";
-import { isAdminRequest } from "../adminSession.js";
+import {
+  clearAdminCookie,
+  createAdminCookie,
+  isAdminRequest,
+} from "../adminSession.js";
 
 const connectionString = process.env.AzureWebJobsStorage;
 const tableName = process.env.PRONUNCIATION_TABLE_NAME || "PronunciationCorrections";
@@ -92,6 +96,37 @@ app.http("pronunciation", {
       return jsonResponse(403, { error: "Origin is not allowed." }, "");
     }
     if (request.method === "OPTIONS") return jsonResponse(204, {}, origin);
+
+    if (request.query.get("adminAuth") === "1") {
+      if (request.method === "GET") {
+        return jsonResponse(200, { authenticated: isAdminRequest(request) }, origin);
+      }
+      if (request.method === "DELETE") {
+        const response = jsonResponse(200, { authenticated: false }, origin);
+        response.headers["Set-Cookie"] = clearAdminCookie();
+        return response;
+      }
+
+      let authBody;
+      try {
+        authBody = await request.json();
+      } catch {
+        return jsonResponse(400, { error: "Request JSON is invalid." }, origin);
+      }
+
+      const configuredSecret = process.env.ADMIN_SECRET || "";
+      if (!configuredSecret) {
+        context.error("ADMIN_SECRET is not configured.");
+        return jsonResponse(503, { error: "Admin access is not configured." }, origin);
+      }
+      if (typeof authBody.secret !== "string" || authBody.secret !== configuredSecret) {
+        return jsonResponse(401, { error: "Admin authentication failed." }, origin);
+      }
+
+      const response = jsonResponse(200, { authenticated: true }, origin);
+      response.headers["Set-Cookie"] = createAdminCookie();
+      return response;
+    }
 
     const adminGlobal = request.headers.get("x-admin-global") === "1" && isAdminRequest(request);
     const profileId = adminGlobal ? "__admin__" : profileIdFrom(request);
