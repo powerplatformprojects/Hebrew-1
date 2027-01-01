@@ -1,12 +1,13 @@
 import { app } from "@azure/functions";
 
 const region = process.env.SPEECH_REGION || "eastus";
-const allowedOrigins = new Set(
-  (process.env.SPEECH_ALLOWED_ORIGINS || "https://powerplatformprojects.github.io")
+const allowedOrigins = new Set([
+  ...(process.env.SPEECH_ALLOWED_ORIGINS || "https://powerplatformprojects.github.io")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
-);
+  "https://learnverbs.online",
+]);
 
 function jsonResponse(status, body, origin) {
   const headers = {

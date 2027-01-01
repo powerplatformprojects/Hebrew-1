@@ -10,12 +10,13 @@ import {
 const connectionString = process.env.AzureWebJobsStorage;
 const tableName = process.env.PRONUNCIATION_TABLE_NAME || "PronunciationCorrections";
 const containerName = process.env.PRONUNCIATION_CONTAINER || "pronunciation-corrections";
-const allowedOrigins = new Set(
-  (process.env.SPEECH_ALLOWED_ORIGINS || "https://powerplatformprojects.github.io")
+const allowedOrigins = new Set([
+  ...(process.env.SPEECH_ALLOWED_ORIGINS || "https://powerplatformprojects.github.io")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean),
-);
+  "https://learnverbs.online",
+]);
 
 let storageReady;
 
