@@ -88,7 +88,7 @@ function decodeAudio(audioBase64) {
 
 app.http("pronunciation", {
   route: "pronunciation",
-  methods: ["GET", "PUT", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "OPTIONS"],
   authLevel: "anonymous",
   handler: async (request, context) => {
     const origin = request.headers.get("origin") || "";
